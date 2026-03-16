@@ -2,6 +2,7 @@ import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:open_earable_flutter/open_earable_flutter.dart';
 import 'package:open_wearable/apps/stroke_tracker/model/study_protocol.dart';
+import 'package:open_wearable/apps/stroke_tracker/view/demographics_survey.dart';
 import 'package:open_wearable/view_models/sensor_configuration_provider.dart';
 import 'study_runner.dart';
 
@@ -49,7 +50,7 @@ class _StudySelectionState extends State<StudySelection> {
      Navigator.push(
       context, platformPageRoute(
         context: context,
-        builder: (_) => StudyRunner(protocol: protocol, leftWearable: widget.leftWearable, rightWearable: widget.rightWearable, leftConfigProvider: widget.leftConfigProvider, rightConfigProvider: widget.rightConfigProvider) )
+        builder: (_) => DemographicsSurvey(protocol: protocol, leftWearable: widget.leftWearable, rightWearable: widget.rightWearable, leftConfigProvider: widget.leftConfigProvider, rightConfigProvider: rightConfigProvider) )
     );
   }
 
@@ -103,4 +104,5 @@ class _StudySelectionState extends State<StudySelection> {
   }
     
 }
+
 

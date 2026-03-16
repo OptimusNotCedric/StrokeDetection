@@ -1,12 +1,11 @@
 import 'dart:async';
 
 import 'package:open_earable_flutter/open_earable_flutter.dart';
-import 'package:open_wearable/apps/chew_side_detection/controller/logger.dart';
-import 'package:open_wearable/apps/chew_side_detection/model/config.dart';
+import 'package:open_wearable/apps/stroke_tracker/controller/logger.dart';
+import 'package:open_wearable/apps/stroke_tracker/model/config.dart';
 import 'package:open_wearable/view_models/sensor_configuration_provider.dart';
 
 class ExperimentManager {
-  final ExperimentLogger logger;
   final ExperimentConfig expConfig;
   final Wearable leftWearable;
   final Wearable rightWearable;
@@ -22,7 +21,7 @@ class ExperimentManager {
   StreamSubscription<SensorValue>? _rightSubscription;
 
   ExperimentManager({
-    required this.logger,
+
     required this.expConfig,
     required this.leftWearable,
     required this.leftSensorCfgProvider,
@@ -183,38 +182,6 @@ class ExperimentManager {
         _rightSensorIdToCfgMap,
         sensorConfig,
       );
-
-      if (leftWearable is SensorManager) {
-        List<Sensor> sensors = (leftWearable as SensorManager).sensors;
-        for (var sensor in sensors) {
-          if (sensor.sensorName == "OPTICAL_TEMPERATURE_SENSOR") {
-            _leftSubscription = sensor.sensorStream.listen(
-              (SensorValue value) => logger.logSyncLeftEvent(value.timestamp),
-              onDone: () async => await _leftSubscription?.cancel(),
-              onError: (error) async {
-                print('Right streaming error: $error');
-                await _leftSubscription?.cancel();
-              },
-            );
-          }
-        }
-      }
-
-      if (rightWearable is SensorManager) {
-        List<Sensor> sensors = (rightWearable as SensorManager).sensors;
-        for (var sensor in sensors) {
-          if (sensor.sensorName == "OPTICAL_TEMPERATURE_SENSOR") {
-            _rightSubscription = sensor.sensorStream.listen(
-              (SensorValue value) => logger.logSyncRightEvent(value.timestamp),
-              onDone: () async => await _rightSubscription?.cancel(),
-              onError: (error) async {
-                print('Right streaming error: $error');
-                await _rightSubscription?.cancel();
-              },
-            );
-          }
-        }
-      }
     }
 
     var leftSelectedCfgs = leftSensorCfgProvider.getSelectedConfigurations();

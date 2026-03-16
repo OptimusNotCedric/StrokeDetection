@@ -6,6 +6,8 @@ import 'package:open_wearable/apps/stroke_tracker/controller/manager.dart';
 import 'package:open_wearable/apps/stroke_tracker/model/config.dart';
 import 'package:open_wearable/apps/stroke_tracker/model/study_protocol.dart';
 import 'package:open_wearable/apps/stroke_tracker/model/study_step.dart';
+import 'package:open_wearable/apps/stroke_tracker/view/instruction_screen.dart';
+import 'package:open_wearable/apps/stroke_tracker/view/study_selector.dart';
 
 import 'package:open_wearable/view_models/sensor_configuration_provider.dart';
 
@@ -39,7 +41,7 @@ class StudyRunner extends StatefulWidget {
 class _StudyRunnerState extends State<StudyRunner> {
   late final List<StudyStep> _steps;
   int _currentIndex = 0;
-  bool _showPractice = true;
+  
   int _repetitionCounter = 1;
   String _currentRecordingId = "";
 
@@ -49,7 +51,6 @@ class _StudyRunnerState extends State<StudyRunner> {
   /// Merkt sich, welcher Measuring-Index zuletzt gezählt wurde
   int _lastCountedMeasuringIndex = -1;
 
-  bool _isConfirming = false;
 
   late final ExperimentManager _manager;
   late final ExperimentLogger _logger;
@@ -66,13 +67,15 @@ class _StudyRunnerState extends State<StudyRunner> {
   }
 
   Future<void> _loadConfigAndInitManager() async {
-    const String configPath =
-        'lib/apps/allergy_symptom_tracker/assets/sensor_config.yaml';
-    final seed = widget.experimentId;
-
-    List<SensorConfig> sensorConfigs = [
-      
+    final sensorConfigs = [
+      SensorConfig(sensor: "imu", sampleRate: 50),
+      SensorConfig(sensor: "pressure", sampleRate: 50),
+      SensorConfig(sensor: "microphone", sampleRate: 48000),
+      SensorConfig(sensor: "ppg", sampleRate: 50),
+      SensorConfig(sensor: "bone_conduction", sampleRate: 1600),
+      SensorConfig(sensor: "temperature", sampleRate: 8),
     ];
+
     _expConfig = ExperimentConfig(globalSensorConfigs: sensorConfigs); 
 
     _manager = ExperimentManager(
@@ -100,7 +103,7 @@ class _StudyRunnerState extends State<StudyRunner> {
     _currentRecordingId = recordingId;
 
     await _logger.startLogging(recordingId, false);
-    _logger.logTaskStart(_currentIndex, step.heading, step.duration);
+    _logger.logTaskStart(_currentIndex, step.heading);
 
     await _manager.setSensorLogFilePrefix(recordingId);
     await _manager.configureSensors();
@@ -111,7 +114,6 @@ class _StudyRunnerState extends State<StudyRunner> {
 
   Future<void> _stopAndConfirm() async {
     await _manager.deactivateSensors();
-    setState(() => _isConfirming = true);
   }
 
   Future<void> _saveAndAdvance() async {
@@ -123,23 +125,15 @@ class _StudyRunnerState extends State<StudyRunner> {
     final maxRepetitions = currentStep.repetitions;
 
     setState(() {
-      _isConfirming = false;
 
       if (_repetitionCounter < maxRepetitions) {
         // weitere Wiederholung des gleichen Schritts
         _repetitionCounter++;
-        _showPractice = false;
       } else {
         _repetitionCounter = 1;
-        _showPractice = true;
         _nextStep();
       }
     });
-  }
-
-  Future<void> _repeatMeasuringStep() async {
-    print("Messung verworfen, Schritt wird wiederholt");
-    setState(() => _isConfirming = false);
   }
 
   Future<void> _leaveStudy(bool needToSave) async {
@@ -210,8 +204,6 @@ class _StudyRunnerState extends State<StudyRunner> {
     setState(() {
       _currentIndex = index;
       _repetitionCounter = 1;
-      _showPractice = true;
-      _isConfirming = false;
 
       /// Critical fix
       _currentRecordingId = "";
@@ -258,17 +250,6 @@ class _StudyRunnerState extends State<StudyRunner> {
 
         final step = _steps[_currentIndex];
 
-        if (_isConfirming) {
-          return RepeatScreen(
-            onRepeat: _repeatMeasuringStep,
-            onNext: _saveAndAdvance,
-            stepHeading: step.heading,
-            repetition: _repetitionCounter,
-            maxRepetition: step.repetitions,
-            onLeaveStudy: () => _leaveStudy(false),
-          );
-        }
-
         final instructionsStepsEntries = _steps
             .asMap()
             .entries
@@ -296,58 +277,11 @@ class _StudyRunnerState extends State<StudyRunner> {
           );
         }
 
-        // MEASURING
-        if (_showPractice && _repetitionCounter == 1) {
-          return PracticeScreen(
-            practiceInstruction: step.practiceText,
-            onStartMeasurment: () {
-              setState(() => _showPractice = false);
-            },
-          );
-        }
-
         final date = DateTime.now().toIso8601String().replaceAll(':', '-');
 
-        return MeasuringScreen(
-          duration: step.duration,
-          actionButton: step.actionButton,
-          debugMode: step.debugMode,
-          logger: _logger,
-          recordingId: _currentRecordingId,
-          stepHeading: step.heading,
-          measuringStepCounter: _measuringStepCounter,
-          onStart: _startMeasuring,
-          onNext: _stopAndConfirm,
-          onLeaveStudy: () => _leaveStudy(true),
-          signalFrame: step.signalFrame,
-          measuringTimes: step.measuringTimes,
-          measuringInstructions: step.measuringInstructions,
-          counterMode: step.counterMode,
-          onActionButtonPressed: () {
-            _logger.logOtherEvent(
-              _measuringStepCounter + 1,
-              step.heading,
-              step.heading,
-              "ActionButton_Pressed",
-            );
-          },
-          onActionButtonReleased: () {
-            _logger.logOtherEvent(
-              _measuringStepCounter + 1,
-              step.heading,
-              step.heading,
-              "ActionButton_Released",
-            );
-          },
-          onSignalFrameChanged: (bool isGreen) {
-            _logger.logOtherEvent(
-              _measuringStepCounter + 1,
-              step.heading,
-              step.heading,
-              isGreen ? "SignalFrame_Start" : "SignalFrame_Stop",
-            );
-          },
-        );
+        if (step.type == StudyStepType.measuring) {
+          
+        }
       },
     );
   }

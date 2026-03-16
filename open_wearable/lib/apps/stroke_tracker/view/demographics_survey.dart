@@ -19,18 +19,16 @@ enum Gender {
 /// ---------------------------------------------------------------------------
 /// MAIN SCREEN
 /// ---------------------------------------------------------------------------
-class SymptomSurveyScreen extends StatefulWidget {
+class DemographicsSurvey extends StatefulWidget {
   final StudyProtocol protocol;
-  final String experimentId;
   final Wearable leftWearable;
   final Wearable rightWearable;
   final SensorConfigurationProvider leftConfigProvider;
   final SensorConfigurationProvider rightConfigProvider;
 
-  const SymptomSurveyScreen({
+  const DemographicsSurvey({
     super.key,
     required this.protocol,
-    required this.experimentId,
     required this.leftWearable,
     required this.rightWearable,
     required this.leftConfigProvider,
@@ -38,10 +36,10 @@ class SymptomSurveyScreen extends StatefulWidget {
   });
 
   @override
-  State<SymptomSurveyScreen> createState() => _SymptomSurveyScreenState();
+  State<DemographicsSurvey> createState() => _DemographicsSurveyState();
 }
 
-class _SymptomSurveyScreenState extends State<SymptomSurveyScreen> {
+class _DemographicsSurveyState extends State<DemographicsSurvey> {
   
   TextEditingController ageInputController = TextEditingController();
   TextEditingController predispotionsController = TextEditingController();
